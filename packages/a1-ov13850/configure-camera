@@ -1,0 +1,146 @@
+#!/usr/bin/python3
+"""Activate the original A1 CSI3 route, retaining the original IQ and service state."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+TOKEN = "a1-csi3-ov13850"
+SERVICE = "rkaiq_3A.service"
+ABI = "6.1.115-vendor-rk35xx"
+RUNTIME = Path("/usr/lib/dshanpi-a1-ov13850")
+LENS = Path("/etc/iqfiles/ov13850_ZC-OV13850R2A-V1_Largan-50064B31.json")
+IQ = RUNTIME / "portrait.json"
+STATE = Path("/var/lib/dshanpi-a1-ov13850/original.json")
+ENV = Path("/boot/armbianEnv.txt")
+BOOT = Path("/boot/dtb")
+FDT = "rockchip/rk3576-100ask-dshanpi-a1.dtb"
+DROPIN = Path("/etc/systemd/system/rkaiq_3A.service.d/85-dshanpi-a1-ov13850.conf")
+
+def run(*args, check=True):
+    return subprocess.run(args, text=True, stdout=subprocess.PIPE, check=check).stdout.strip()
+
+def fields(path):
+    entries = {}
+    for line in path.read_text().splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            if key in entries:
+                raise RuntimeError(f"Duplicate {key} in {path}")
+            entries[key] = value.strip('"')
+    return entries
+
+def validate():
+    env = fields(ENV)
+    if fields(Path("/etc/armbian-release")).get("BOARD") != "dshanpi-a1" or env.get("fdtfile") != FDT:
+        raise RuntimeError("This camera requires the original DshanPI A1 board and device tree")
+    if env.get("overlay_prefix") != "rk35xx" or not (Path("/lib/modules") / ABI).is_dir():
+        raise RuntimeError("Unsupported A1 kernel or overlay prefix")
+    existing = env.get("overlays", "").split() + env.get("user_overlays", "").split()
+    for value in existing:
+        if value != TOKEN and any(word in value.lower() for word in ("camera", "csi3", "ov13850", "imx415")):
+            raise RuntimeError(f"Resolve the existing camera overlay before installation: {value}")
+    overlay = BOOT / "rockchip/overlay" / f"rk35xx-{TOKEN}.dtbo"
+    with tempfile.TemporaryDirectory() as temp:
+        merged = Path(temp) / "combined.dtb"
+        run("fdtoverlay", "-i", BOOT / FDT, "-o", merged, overlay)
+        if run("fdtget", merged, "/i2c@2ac60000/camera@10", "compatible") != "ovti,ov13850":
+            raise RuntimeError("Camera overlay does not resolve on this board")
+    return env
+
+def save_initial(env):
+    if STATE.exists():
+        return
+    if DROPIN.exists() or DROPIN.is_symlink():
+        raise RuntimeError(f"Existing local service override: {DROPIN}")
+    enabled = run("systemctl", "--root=/", "is-enabled", SERVICE, check=False)
+    if enabled not in ("enabled", "disabled"):
+        raise RuntimeError(f"Unsupported original RKAIQ service state: {enabled}")
+    original = {"had_overlay_key": "overlays" in env, "enabled": enabled == "enabled", "overlay": TOKEN in env.get("overlays", "").split()}
+    STATE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", dir=STATE.parent, delete=False) as tmp:
+        json.dump(original, tmp)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+    os.replace(tmp.name, STATE)
+
+def divowner():
+    return run("dpkg-divert", "--listpackage", LENS)
+
+def owned_link(path, dest):
+    return path.is_symlink() and os.readlink(path) == str(dest)
+
+def install_link(path, dest):
+    if owned_link(path, dest):
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.symlink_to(dest)
+
+def activate():
+    env = validate()
+    owner = divowner()
+    if owner and owner != "dshanpi-a1-ov13850":
+        raise RuntimeError(f"Existing lens diversion belongs to {owner}")
+    save_initial(env)
+    run("dpkg-divert", "--package", "dshanpi-a1-ov13850", "--add", "--rename", "--divert", str(LENS)+".before-a1-ov13850", LENS)
+    install_link(LENS, IQ)
+    install_link(DROPIN, RUNTIME / "isp39.conf")
+    run("dspi-config", "overlay", "enable", TOKEN)
+    run("systemctl", "--root=/", "enable", SERVICE)
+
+def remove_added_empty_key():
+    # dspi-config leaves an empty "overlays=" after removing the last token.
+    original = ENV.read_bytes()
+    lines = original.splitlines(keepends=True)
+    empty = [line for line in lines if line.rstrip(b"\r\n") == b"overlays="]
+    if len(empty) != 1 or fields(ENV).get("overlays") != "":
+        return
+    with tempfile.NamedTemporaryFile(dir=ENV.parent, delete=False) as f:
+        name = Path(f.name)
+        try:
+            f.writelines(line for line in lines if line != empty[0])
+            f.flush()
+            os.fsync(f.fileno())
+            shutil.copystat(ENV, name)
+            owner = ENV.stat()
+            os.chown(name, owner.st_uid, owner.st_gid)
+            if ENV.read_bytes() != original:
+                raise RuntimeError("Boot options changed during camera removal; retry")
+            os.replace(name, ENV)
+        finally:
+            name.unlink(missing_ok=True)
+
+def restore():
+    if not STATE.exists():
+        return
+    original = json.loads(STATE.read_text())
+    if not original["overlay"] and TOKEN in fields(ENV).get("overlays", "").split():
+        run("dspi-config", "overlay", "disable", TOKEN)
+    if not original.get("had_overlay_key", True):
+        remove_added_empty_key()
+    if owned_link(DROPIN, RUNTIME / "isp39.conf"):
+        DROPIN.unlink()
+    if owned_link(LENS, IQ):
+        LENS.unlink()
+    if divowner() == "dshanpi-a1-ov13850":
+        run("dpkg-divert", "--package", "dshanpi-a1-ov13850", "--remove", "--rename", "--divert", str(LENS)+".before-a1-ov13850", LENS)
+    if not original["enabled"]:
+        run("systemctl", "--root=/", "disable", SERVICE)
+    STATE.unlink()
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["configure"]:
+        was_configured = STATE.exists()
+        try:
+            activate()
+        except Exception:
+            if not was_configured:
+                restore()
+            raise
+    elif sys.argv[1:] == ["remove"]:
+        restore()
+    else:
+        sys.exit("Expected configure or remove")

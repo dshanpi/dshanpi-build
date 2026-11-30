@@ -57,6 +57,7 @@
     {"name": "dspi-config", "arch": "all"}
   ],
   "optional_package_sets": {
+    "ov13850": [{"name": "dshanpi-a1-ov13850", "arch": "arm64"}],
     "axcl": [
       {"name": "dshanpi-axcl-runtime", "arch": "arm64"},
       {"name": "dshanpi-axcl-dkms", "arch": "arm64"},

@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    remove|deconfigure) /usr/lib/dshanpi-a1-ov13850/configure-camera remove ;;
+esac

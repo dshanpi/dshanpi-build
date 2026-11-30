@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "product": "dshanpi-a1",
+  "version": "2026.11.30-1",
+  "revision": "25.11.0-trunk.20261010.1",
+  "sources": {
+    "armbianos": {
+      "commit": "423d0280ad0a9f4849da706e4c26131f011901f4"
+    },
+    "dspi_config": {
+      "commit": "1c46b5a282e41cce4e650b415203a22ae9e9ff93"
+    }
+  },
+  "maintenance_adapter": "ov13850",
+  "base_release": "2026.10.15-3",
+  "base_manifest_sha256": "94ca89be6af2fb3c27a94e6140520c046c2dba7c84ac5a24f6c723779307f1bf",
+  "optional_desktop_selectors": [
+    "dshanpi-a1-ov13850"
+  ],
+  "camera_debs": {
+    "armbian-bsp-cli-dshanpi-a1-vendor_25.11.0-trunk.20261010.1+ov13850.1_arm64.deb": "0e33682304b92e1cd196ddb0050557c42faa538779b8b5d2fcbdf25f20a6995d",
+    "dshanpi-a1-ov13850_1.0+dshanpi.20261130.3_arm64.deb": "d4b497994c1cabd5903adbd9d30f7cb8f00b87ab006cc66994a1fad4febc9720"
+  },
+  "image_policy": "APT-only optional hardware update for the original Noble GNOME desktop.",
+  "hardware_validation": "Boot stock desktop, install camera, reboot and capture, remove and rollback, reboot, and reinstall identical package."
+}
