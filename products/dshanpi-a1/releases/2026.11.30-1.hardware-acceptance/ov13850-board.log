@@ -1,0 +1,22 @@
+Hardware acceptance for 2026.11.30-1, original DshanPI A1, OV13850 at CSI3.
+Old GNOME image flashed to eMMC. Source SHA256 4d1d81624c099fd09fc7a817f0b113d9cfa27d20f27d46b2f4858506477e62ac.
+Old installed marker 2026.10.10-1, ABI 6.1.115-vendor-rk35xx, BOARD=dshanpi-a1.
+Before: no OV13850 boot token; original lens link -> ov13850_default_default.json. Service enablement: enabled.
+
+Final 1.0+dshanpi.20261130.3 candidate, old desktop to package installation:
+APT: 2 upgraded, 3 newly installed, 0 removed. BSP and release marker upgraded; camera, v4l-utils and libv4l2rds0t64 installed.
+Rebooted on eMMC. Normal user invoked a1cam: JPEG 4224x3136, 3036366 bytes, SHA256 355c20cb45679e043f891850e3ea28a3096a7af60595b1af9131d43f34a99337. Host JPEG decoder verified dimensions and file hash.
+After capture: NV12 2112x1568, crop(0,0)/2112x1568. RKAIQ active.
+Rollback: APT removed camera and the two new V4L2 tools; downgraded the desktop release marker and BSP to the original image versions using the original DEBs. Kernel unchanged.
+After reboot: original boot config restored byte-for-byte; original lens symlink target restored, original IQ file passed SHA256; OV13850 absent in live DT; original package versions and service enablement matched.
+User source configuration was not changed.
+
+Public reinstall from the restored original state:
+APT HTTPS noble-testing/dshanpi-a1 authenticated using the board's DShanPI Signed-By keyring, temporary source scope. No local DShanPI DEBs passed to this installation.
+Downloaded from apt.100ask.net: desktop marker 2026.11.30-1, 884 bytes; BSP 25.11.0-trunk.20261010.1+ov13850.1, 432996 bytes; OV13850 1.0+dshanpi.20261130.3, 418700 bytes.
+Published camera package SHA256 d4b497994c1cabd5903adbd9d30f7cb8f00b87ab006cc66994a1fad4febc9720. No package removals.
+After reboot: live DT compatible ovti,ov13850, status okay; subdevice m01_f_ov13850 3-0010. RKAIQ active, NRestarts=0 prior to capture.
+Installed IQ SHA256 dcc2dca2742b1f1085fc2f1c2b52071e20a8832093aaeb8dd78b84cb952837e8.
+Regular-user a1cam after public APT install: JPEG 4224x3136, 2513159 bytes, SHA256 f08d22184d65e7bf179f5b265de1fac97ef47b739725f8460fe4aa322ab12727. JPEG decoded successfully on transfer.
+Restored preview 2112x1568 NV12, crop left=0 top=0 width=2112 height=1568; RKAIQ active after capture.
+No images or credentials included in this record.

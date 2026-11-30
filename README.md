@@ -423,6 +423,7 @@ python3 scripts/build-maintenance-release.py "$PRODUCT" "$VERSION" output/reposi
 | AXCL 初版 / 8GB 路线 | [AXCL 说明](packages/axcl/README.md)，核对运行库、DKMS 与实际卡容量 |
 | AXCL 16GB | [16GB 说明](packages/axcl-16g/README.md)，runtime / PAC 配对、平台精确依赖及验收边界 |
 | AIC8800D80 | [无线与蓝牙说明](packages/aic8800d80/README.md)，DKMS、固件和 selector 的安装测试 |
+| 原版 A1 CSI3 OV13850 | [安装、拍照与卸载](packages/a1-ov13850/README.md)，适用于 Noble GNOME 与 vendor 6.1.115 |
 
 A1 完整发行用 lock 的 version / revision 派生 AXCL 配套版本，将可选 selector 写入元包精确 `Suggests`。设备只同步已安装的 selector；没有对应硬件时不强装，也不会静默切换 8GB / 16GB。
 
