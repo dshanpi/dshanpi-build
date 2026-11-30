@@ -1,0 +1,132 @@
+#!/usr/bin/python3
+"""Save one native, uncropped CSI3 OV13850 frame and return to the A1 preview mode."""
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+from datetime import datetime
+
+import gi
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst
+
+CAMERA = "/dev/v4l/by-path/platform-rkisp-vir3-video-index0"
+SENSOR = '"m01_f_ov13850 3-0010":0'
+ISP = '"rkisp-isp-subdev"'
+SERVICE = "rkaiq_3A.service"
+
+
+def read(*args):
+    return subprocess.check_output(args, text=True)
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def set_mode(cif, isp, width, height, pixel_format):
+    size = f"{width}x{height}"
+    crop = f"crop:(0,0)/{size}"
+    run("media-ctl", "-d", cif, "-V", f"{SENSOR} [fmt:SBGGR10_1X10/{size}]")
+    run("media-ctl", "-d", isp, "-V", f"{ISP}:0 [fmt:SBGGR10_1X10/{size} {crop}]")
+    run("media-ctl", "-d", isp, "-V", f"{ISP}:2 [fmt:YUYV8_2X8/{size} {crop}]")
+    run("v4l2-ctl", "-d", CAMERA, f"--set-fmt-video=width={width},height={height},pixelformat={pixel_format}")
+    run("v4l2-ctl", "-d", CAMERA, f"--set-selection=target=crop,left=0,top=0,width={width},height={height}")
+    actual = check_mode(cif, isp, width, height)
+    if actual != pixel_format:
+        raise RuntimeError(f"Mainpath selected {actual} instead of {pixel_format}")
+
+
+def check_mode(cif, isp, width, height):
+    size = f"{width}x{height}"
+    for media, pad, fmt in [(cif, SENSOR, "SBGGR10_1X10"), (isp, ISP+":0", "SBGGR10_1X10"), (isp, ISP+":2", "YUYV8_2X8")]:
+        config = read("media-ctl", "-d", media, "--get-v4l2", pad)
+        if f"fmt:{fmt}/{size}" not in config or (media == isp and f"crop:(0,0)/{size}" not in config):
+            raise RuntimeError(f"Unexpected media pad configuration for {pad}")
+    crop = read("v4l2-ctl", "-d", CAMERA, "--get-selection=target=crop")
+    fmt = read("v4l2-ctl", "-d", CAMERA, "--get-fmt-video")
+    rect = re.search(r"Left\s+(-?\d+),\s*Top\s+(-?\d+),\s*Width\s+(\d+),\s*Height\s+(\d+)", crop)
+    if not rect or tuple(map(int, rect.groups())) != (0, 0, width, height):
+        raise RuntimeError(f"Expected uncropped {size}, got: {crop.strip()}")
+    dimensions = re.search(r"Width/Height\s*:\s*(\d+)\s*/\s*(\d+)", fmt)
+    if not dimensions or tuple(map(int, dimensions.groups())) != (width, height):
+        raise RuntimeError(f"Expected mainpath dimensions {size}, got: {fmt.strip()}")
+    pixel = re.search(r"Pixel Format\s*:\s*'([^']+)'", fmt)
+    if not pixel or pixel[1] not in ("NV12", "NM12"):
+        value = pixel[1] if pixel else "unknown"
+        raise RuntimeError(f"Unsupported mainpath pixel format {value} at {size}; expected NV12 or NM12")
+    return pixel[1]
+
+
+def snapshot():
+    pipe = Gst.parse_launch(f"v4l2src device={CAMERA} io-mode=mmap ! video/x-raw,format=NV12,width=4224,height=3136 ! jpegenc quality=97 ! appsink name=frames max-buffers=2 sync=false")
+    try:
+        pipe.set_state(Gst.State.PLAYING)
+        frames = pipe.get_by_name("frames")
+        for _ in range(80):
+            sample = frames.emit("try-pull-sample", 5 * Gst.SECOND)
+            if sample is None:
+                raise RuntimeError("Timed out waiting for the full-resolution camera frame")
+        status = Path("/proc/rkisp-vir3").read_text()
+        if "Size:4224x3136" not in status or "Dcrop(0,0|4224x3136)" not in status:
+            raise RuntimeError("ISP did not confirm a full-frame 4224x3136 capture")
+        buf = sample.get_buffer()
+        return buf.extract_dup(0, buf.get_size())
+    finally:
+        pipe.set_state(Gst.State.NULL)
+
+
+def photograph():
+    cif = isp = None
+    for media in sorted(Path("/dev").glob("media[0-9]*")):
+        topology = read("media-ctl", "-d", str(media), "-p")
+        if re.search(r"^model\s+rkcif-mipi-lvds3$", topology, re.M) and "m01_f_ov13850 3-0010" in topology:
+            cif = str(media)
+        if re.search(r"^driver\s+rkisp-vir3$", topology, re.M):
+            isp = str(media)
+    if not cif or not isp or not Path(CAMERA).exists():
+        raise RuntimeError("Original DshanPI A1 CSI3 OV13850 was not found")
+    preview_format = check_mode(cif, isp, 2112, 1568)
+    run("systemctl", "is-active", "--quiet", SERVICE)
+    admin = [] if os.geteuid() == 0 else ["sudo", "-n"]
+    if admin:
+        run("sudo", "-v")
+    if subprocess.run([*admin, "fuser", "-s", CAMERA]).returncode == 0:
+        raise RuntimeError("Camera in use; close the preview first")
+    run(*admin, "systemctl", "stop", SERVICE)
+    try:
+        set_mode(cif, isp, 4224, 3136, "NM12")
+        run(*admin, "systemctl", "start", SERVICE)
+        return snapshot()
+    finally:
+        run(*admin, "systemctl", "stop", SERVICE)
+        try:
+            set_mode(cif, isp, 2112, 1568, preview_format)
+        finally:
+            run(*admin, "systemctl", "start", SERVICE)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, nargs="?", help="New JPEG file, defaults to the current directory")
+    args = parser.parse_args()
+    output = args.output or Path(datetime.now().strftime("OV13850-detail-%Y%m%d-%H%M%S.jpg"))
+    if not output.parent.is_dir() or output.exists():
+        parser.error("Choose a new file in an existing directory")
+    os.environ["LC_ALL"] = "C"
+    Gst.init(None)
+    try:
+        lockdir = Path(os.environ.get("XDG_RUNTIME_DIR") or Path.home())
+        with (lockdir / ".a1-detail-shot.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            jpeg = photograph()
+        with tempfile.NamedTemporaryFile(dir=output.parent) as tmp:
+            tmp.write(jpeg)
+            tmp.flush()
+            os.link(tmp.name, output)
+        print(output.resolve())
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, str(exc) + "\n")

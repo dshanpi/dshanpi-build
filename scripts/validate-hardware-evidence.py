@@ -23,6 +23,26 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
+def validate_camera_maintenance(plan, manifest, evidence, checks, repository):
+    """Carry forward other hardware only when its signed package bytes are identical."""
+    base = repository / "catalog/releases" / plan["product"] / (plan["base_release"] + ".json")
+    require(base.is_file() and digest(base) == plan["base_manifest_sha256"], "camera base manifest mismatch")
+    changed = {"armbian-bsp-cli-dshanpi-a1-vendor", "dshanpi-a1-ov13850",
+               "dshanpi-a1-release-core", "dshanpi-a1-release-desktop"}
+    def retained(path):
+        rows = json.loads(path.read_text())["packages"]
+        return sorted((r["package"], r["architecture"], r["version"], r["sha256"])
+                      for r in rows if r["package"] not in changed)
+    require(retained(base) == retained(manifest), "unrelated package changed in camera maintenance")
+    rows = [r for r in json.loads(manifest.read_text())["packages"] if r["package"] in changed]
+    hashes = {r["package"]: r["sha256"] for r in rows}
+    require(len(rows) == len(changed) and set(hashes) == changed, "incomplete camera package cohort")
+    require(hashes == evidence.get("package_hashes"), "camera hardware evidence hashes differ from cohort")
+    for name in ("sensor_probe", "isp_active", "full_resolution_jpeg", "preview_recovery",
+                 "iq_rollback", "boot_options_rollback", "reinstall"):
+        require(checks.get("ov13850", {}).get(name) == "passed", f"camera hardware check did not pass: {name}")
+
+
 def validate(product: str, version: str, evidence_path: Path, repository: Path) -> dict:
     evidence = json.loads(evidence_path.read_text())
     require(evidence.get('schema_version') == 1, 'hardware evidence schema must be 1')
@@ -47,6 +67,9 @@ def validate(product: str, version: str, evidence_path: Path, repository: Path) 
         # the old 16GB hardware result for testing the new 8GB PAC/runtime.
         if plan.get('maintenance_adapter') == 'axcl-8g':
             selected = ['axcl-8g']
+        elif plan.get('maintenance_adapter') == 'ov13850' and product == 'dshanpi-a1':
+            validate_camera_maintenance(plan, manifest, evidence, checks, repository)
+            selected = ['ov13850']
     for capacity in ('axcl-8g', 'axcl-16g'):
         if capacity not in selected:
             continue

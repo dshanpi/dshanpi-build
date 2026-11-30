@@ -74,10 +74,21 @@ while IFS= read -r selector; do
 	[[ -n "$arch" ]] || die "release optional selector is not unique: $selector"
 	optional_suggestions+=("$(package_dependency "$selector" "$arch")")
 done < <(jq -r '.release_optional_selectors // [] | .[]' "$product_config")
-optional_suggests=$(join_dependencies "${optional_suggestions[@]}")
+core_suggests=$(join_dependencies "${optional_suggestions[@]}")
+
+# Keep new desktop-only options scoped to the release that ships them.
+release_lock="$repo_root/products/$product/releases/$release_version.lock.json"
+if [[ -f "$release_lock" ]]; then
+    while IFS= read -r selector; do
+        [[ -n "$selector" ]] || continue
+        arch=$(jq -er --arg selector "$selector" '[.optional_package_sets[][] | select(.name == $selector) | .arch] | unique | select(length == 1) | .[0]' "$product_config")
+        optional_suggestions+=("$(package_dependency "$selector" "$arch")")
+    done < <(jq -r '.optional_desktop_selectors // [] | .[]' "$release_lock")
+fi
+desktop_suggests=$(join_dependencies "${optional_suggestions[@]}")
 
 build_meta() {
-	local package=$1 depends=$2 description=$3 root="$work_dir/$package"
+	local package=$1 depends=$2 description=$3 optional_suggests=$4 root="$work_dir/$package"
 	mkdir -p "$root/DEBIAN"
 	{
 	cat <<- EOF
@@ -103,7 +114,7 @@ build_meta() {
 		"$root" "$package_dir/${package}_${release_version}_all.deb" >/dev/null
 }
 
-build_meta "$core_package" "$core_depends" "DShanPI $product tested core system release"
-build_meta "$desktop_package" "$desktop_depends" "DShanPI $product tested desktop system release"
+build_meta "$core_package" "$core_depends" "DShanPI $product tested core system release" "$core_suggests"
+build_meta "$desktop_package" "$desktop_depends" "DShanPI $product tested desktop system release" "$desktop_suggests"
 sha256sum "$package_dir/${core_package}_${release_version}_all.deb" \
 	"$package_dir/${desktop_package}_${release_version}_all.deb"

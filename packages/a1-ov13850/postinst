@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    configure|abort-remove|abort-deconfigure)
+        /usr/lib/dshanpi-a1-ov13850/configure-camera configure
+        echo 'Reboot the DshanPI A1 to enable the CSI3 OV13850, then run a1cam.'
+        ;;
+esac
