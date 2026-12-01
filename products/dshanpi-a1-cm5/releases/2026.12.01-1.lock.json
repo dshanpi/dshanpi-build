@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "product": "dshanpi-a1-cm5",
+  "version": "2026.12.01-1",
+  "revision": "25.11.0-trunk.20261201.1",
+  "sources": {
+    "armbianos": {
+      "commit": "62d15d7770926d1ef90d9eafb3424276dd833ccd"
+    },
+    "dspi_config": {
+      "commit": "687a4053175237d0029a12568ddd9285fb62c480"
+    }
+  },
+  "image_release": {
+    "repository": "dshanpi/ArmBianOS",
+    "tag": "dshanpi-a1-cm5-2026.12.01-1",
+    "target_commit": "62d15d7770926d1ef90d9eafb3424276dd833ccd",
+    "title": "DShanPI A1 CM5 2026.12.1",
+    "testing": {
+      "draft": false,
+      "prerelease": true
+    },
+    "stable": {
+      "draft": false,
+      "prerelease": false
+    },
+    "variants": [
+      {
+        "name": "cli",
+        "image": "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_cli_ov13850.img",
+        "asset": "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_cli_ov13850.img.xz"
+      },
+      {
+        "name": "desktop",
+        "image": "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_gnome_desktop_ov13850.img",
+        "asset": "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_gnome_desktop_ov13850.img.xz"
+      }
+    ],
+    "assets": [
+      "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_cli_ov13850.img.xz",
+      "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_gnome_desktop_ov13850.img.xz",
+      "SHA256SUMS",
+      "package-SHA256SUMS",
+      "release-lock.json",
+      "release-provenance.json"
+    ]
+  }
+}

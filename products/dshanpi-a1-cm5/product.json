@@ -30,6 +30,7 @@
     "debs/rga",
     "debs/gsteamer"
   ],
+  "package_adapters": ["rkaiq-reviewed", "cm5-ov13850"],
   "common_packages": [
     "dshanpi-archive-keyring",
     "dspi-config"
@@ -44,6 +45,7 @@
     {"name": "aic8800-firmware", "arch": "all"},
     {"name": "aic8800-sdio-dkms", "arch": "all"},
     {"name": "camera-engine-rkaiq", "arch": "arm64"},
+    {"name": "dshanpi-cm5-ov13850", "arch": "arm64"},
     {"name": "gstreamer1.0-rockchip1", "arch": "arm64"},
     {"name": "librockchip-mpp1", "arch": "arm64"},
     {"name": "librockchip-mpp-dev", "arch": "arm64"},

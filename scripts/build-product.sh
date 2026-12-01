@@ -163,6 +163,9 @@ while IFS= read -r adapter; do
 	case "$adapter" in
 		rkaiq-reviewed)
 			"$script_dir/build-reviewed-camera.sh" "$armbian_dir" "$output_root/adapters" "$version" ;;
+		cm5-ov13850)
+			[[ "$product" == dshanpi-a1-cm5 ]] || die "CM5 camera adapter requires the CM5 product"
+			"$repo_root/packages/cm5-ov13850/build.sh" "$armbian_dir" "$output_root/adapters" "$version" ;;
 		*) die "unknown product package adapter: $adapter" ;;
 	esac
 done < <(jq -r '.package_adapters // [] | .[]' "$product_config")
