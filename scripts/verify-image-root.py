@@ -2,6 +2,8 @@
 """Verify a mounted release image against its exact platform meta-package."""
 import argparse
 import json
+import os
+import zlib
 from pathlib import Path
 import re
 
@@ -70,4 +72,25 @@ else:
     require(False, 'boot configuration is missing')
 require(selected_fdt == expected_fdt, 'wrong boot device tree for product')
 require(selected_path.is_file(), 'boot device tree is missing')
+if args.product == 'dshanpi-a1-cm5':
+    boot = root / 'boot'
+    kernels = [p.name for p in (root / 'lib/modules').glob('*-rk3576-dshanpi-a1-cm5') if p.is_dir()]
+    require(len(kernels) == 1, 'expected one installed CM5 kernel ABI')
+    for path in (boot / 'boot.scr', boot / 'Image', boot / 'uInitrd', boot / ('initrd.img-' + kernels[0])):
+        require(path.is_file() and path.stat().st_size > 0, 'missing CM5 boot file: ' + path.name)
+    require((boot / 'Image').samefile(boot / ('vmlinuz-' + kernels[0])), 'CM5 kernel Image ABI mismatch')
+    require(os.access(root / 'etc/kernel/postinst.d/initramfs-tools', os.X_OK),
+            'kernel upgrade initramfs hook is disabled')
+    with (boot / 'uInitrd').open('rb') as wrapped, (boot / ('initrd.img-' + kernels[0])).open('rb') as raw:
+        header = wrapped.read(64)
+        require(len(header) == 64 and header[:4] == b'\x27\x05\x19\x56' and header[30] == 3,
+                'invalid U-Boot ramdisk header')
+        require(int.from_bytes(header[12:16], 'big') == os.fstat(raw.fileno()).st_size,
+                'U-Boot ramdisk size mismatch')
+        crc = 0
+        for chunk in iter(lambda: raw.read(1024 * 1024), b''):
+            require(wrapped.read(len(chunk)) == chunk, 'U-Boot ramdisk differs from installed initramfs')
+            crc = zlib.crc32(chunk, crc)
+        require(not wrapped.read(1) and crc == int.from_bytes(header[24:28], 'big'),
+                'U-Boot ramdisk data checksum mismatch')
 print('Verified', args.product, args.version, meta['Package'], 'and all exact platform dependencies')
