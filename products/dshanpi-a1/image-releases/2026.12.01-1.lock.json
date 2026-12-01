@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "product": "dshanpi-a1",
+  "version": "2026.12.01-1",
+  "revision": "25.11.0-trunk.20261010.1",
+  "sources": {
+    "armbianos": {
+      "commit": "423d0280ad0a9f4849da706e4c26131f011901f4"
+    },
+    "dspi_config": {
+      "commit": "1c46b5a282e41cce4e650b415203a22ae9e9ff93"
+    }
+  },
+  "image_release": {
+    "repository": "dshanpi/ArmBianOS",
+    "tag": "dshanpi-a1-2026.12.01-1",
+    "target_commit": "423d0280ad0a9f4849da706e4c26131f011901f4",
+    "title": "DShanPI A1 2026.12.1-1",
+    "testing": {
+      "draft": false,
+      "prerelease": true
+    },
+    "stable": {
+      "draft": false,
+      "prerelease": false
+    },
+    "variants": [
+      {
+        "name": "cli",
+        "image": "Armbian-unofficial_2026.11.30-1_Dshanpi-a1_noble_vendor_6.1.115_cli.img",
+        "asset": "Armbian-unofficial_2026.11.30-1_Dshanpi-a1_noble_vendor_6.1.115_cli.img.xz"
+      },
+      {
+        "name": "desktop",
+        "image": "Armbian-unofficial_2026.11.30-1_Dshanpi-a1_noble_vendor_6.1.115_gnome_desktop_ov13850-r2.img",
+        "asset": "Armbian-unofficial_2026.11.30-1_Dshanpi-a1_noble_vendor_6.1.115_gnome_desktop_ov13850-r2.img.xz"
+      }
+    ],
+    "assets": [
+      "Armbian-unofficial_2026.11.30-1_Dshanpi-a1_noble_vendor_6.1.115_cli.img.xz",
+      "Armbian-unofficial_2026.11.30-1_Dshanpi-a1_noble_vendor_6.1.115_gnome_desktop_ov13850-r2.img.xz",
+      "SHA256SUMS",
+      "package-SHA256SUMS",
+      "release-lock.json",
+      "release-provenance.json"
+    ]
+  },
+  "package_cohort": {
+    "version": "2026.11.30-1",
+    "suite": "noble",
+    "manifest": "https://apt.100ask.net/catalog/releases/dshanpi-a1/2026.11.30-1.json",
+    "manifest_sha256": "fd9f8887f0e116b0d279900deec9702c088508871f027d33a8416c649fd3e201"
+  },
+  "inputs": {
+    "cli": {
+      "base_release": "dshanpi-a1-2026.10.10-1",
+      "base_raw_sha256": "874cf9bd2487c0b68fb89d77b1a99edbc659c04a957308fa9236d0b486684071",
+      "base_xz_sha256": "3c9bd5c8cca7331d6e45eb7d7870bdc41cc16294f31583c40e53106b534f8c90",
+      "meta_package": "dshanpi-a1-release-core",
+      "raw_sha256": "7ca6d8b03d53e2c427bf24d07812d7820a1ae27347be444489312607bcb45825"
+    },
+    "desktop": {
+      "meta_package": "dshanpi-a1-release-desktop",
+      "camera_package": "dshanpi-a1-ov13850=1.0+dshanpi.20261130.3",
+      "raw_sha256": "d03544e8cd9576fb7568fa5951768860ca37afa9b7ec5bfa7feaad424867ced4",
+      "base_sdk_raw_sha256": "0a9cf350876f4ebaf8affd7d3167e68cded621387384b46a98be5b0f3e4ded46",
+      "gnome_defaults": {
+        "schema": "org.gnome.settings-daemon.plugins.power",
+        "sleep-inactive-ac-type": "nothing",
+        "sleep-inactive-battery-type": "nothing",
+        "override_sha256": "e2e3e0e3d4fde6d1f66b8b8829821f06ec299befe4796278bc05410e97bed0f4"
+      }
+    }
+  }
+}
