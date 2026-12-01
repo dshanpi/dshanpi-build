@@ -165,7 +165,8 @@ while IFS= read -r adapter; do
 			"$script_dir/build-reviewed-camera.sh" "$armbian_dir" "$output_root/adapters" "$version" ;;
 		cm5-ov13850)
 			[[ "$product" == dshanpi-a1-cm5 ]] || die "CM5 camera adapter requires the CM5 product"
-			"$repo_root/packages/cm5-ov13850/build.sh" "$armbian_dir" "$output_root/adapters" "$version" ;;
+			"$repo_root/packages/cm5-ov13850/build.sh" "$armbian_dir" "$output_root/adapters" "$version"
+			"$script_dir/stage-cm5-radio.sh" "${DSHANPI_PUBLISHED_REPOSITORY:?CM5 release requires a signed package snapshot}" "$output_root/adapters" ;;
 		*) die "unknown product package adapter: $adapter" ;;
 	esac
 done < <(jq -r '.package_adapters // [] | .[]' "$product_config")
