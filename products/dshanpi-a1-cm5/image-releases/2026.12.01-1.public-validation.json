@@ -1,0 +1,48 @@
+{
+  "repository": "dshanpi/ArmBianOS",
+  "tag": "dshanpi-a1-cm5-2026.12.01-1",
+  "title": "DShanPI A1 CM5 2026.12.1",
+  "url": "https://github.com/dshanpi/ArmBianOS/releases/tag/dshanpi-a1-cm5-2026.12.01-1",
+  "release_id": 464955021,
+  "target_commit": "62d15d7770926d1ef90d9eafb3424276dd833ccd",
+  "draft": false,
+  "prerelease": true,
+  "public_assets": [
+    {
+      "name": "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_cli_ov13850.img.xz",
+      "bytes": 783156048,
+      "sha256": "1e5bc527d099815d260afe5b55feed23e3a173f9715d0dced20c91de9e22ac50",
+      "url": "https://github.com/dshanpi/ArmBianOS/releases/download/dshanpi-a1-cm5-2026.12.01-1/Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_cli_ov13850.img.xz"
+    },
+    {
+      "name": "Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_gnome_desktop_ov13850.img.xz",
+      "bytes": 1098372884,
+      "sha256": "b860b2ebfc73cd6502a69d68570a6e76033e616abcd5da6586c6e1cca4a1b68d",
+      "url": "https://github.com/dshanpi/ArmBianOS/releases/download/dshanpi-a1-cm5-2026.12.01-1/Armbian-unofficial_2026.12.01-1_Dshanpi-a1-cm5_noble_vendor_6.1.115_gnome_desktop_ov13850.img.xz"
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 575,
+      "sha256": "17f8d0bba34e468eb1b5bd82b69757754f8b8bbcd94f6a723846ad03ed2d5dc0",
+      "url": "https://github.com/dshanpi/ArmBianOS/releases/download/dshanpi-a1-cm5-2026.12.01-1/SHA256SUMS"
+    },
+    {
+      "name": "package-SHA256SUMS",
+      "bytes": 2856,
+      "sha256": "36b0f53d0d221f6d6d717bc9a4da546540907ca42cab811e60c93b520147fe1a",
+      "url": "https://github.com/dshanpi/ArmBianOS/releases/download/dshanpi-a1-cm5-2026.12.01-1/package-SHA256SUMS"
+    },
+    {
+      "name": "release-lock.json",
+      "bytes": 1553,
+      "sha256": "05f9b4d499b3a4dd1c5cc3162de0613dabff5a1291bf36c3df96c205e07d4370",
+      "url": "https://github.com/dshanpi/ArmBianOS/releases/download/dshanpi-a1-cm5-2026.12.01-1/release-lock.json"
+    },
+    {
+      "name": "release-provenance.json",
+      "bytes": 2801,
+      "sha256": "9f38bef624c41bf6da624608db79d7aa3f886fedfab7299370aef633d4584124",
+      "url": "https://github.com/dshanpi/ArmBianOS/releases/download/dshanpi-a1-cm5-2026.12.01-1/release-provenance.json"
+    }
+  ]
+}
