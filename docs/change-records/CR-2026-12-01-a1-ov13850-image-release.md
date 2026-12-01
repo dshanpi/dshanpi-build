@@ -41,6 +41,7 @@ The controlled local builder runs the repository publisher. Reject a conflicting
 | Image | Run `scripts/verify-image.sh dshanpi-a1 2026.11.30-1 IMAGE.img` for both images and verify both XZ archives against the locked raw hashes | Exact platform dependencies and image checksums matched | `release-provenance.json` |
 | Hardware | Boot GNOME r2 from eMMC, run `a1cam ov13850.jpg` on CSI3, decode the JPEG, and check the restored capture format | 4224 × 3136 JPEG and 2112 × 1568 NV12 preview after capture | Desktop raw SHA-256 in the lock |
 | Hardware | Leave GNOME idle past the former 900-second timeout. Query the session idle duration, SSH connectivity and kernel suspend counters | 999 seconds idle, SSH reachable, zero suspend transitions | Desktop raw SHA-256 in the lock |
+| Public delivery | Download all six release assets anonymously and recompute their SHA-256 values. Compare the tag commit, bytes and release state with the image lock. | PASS — both image archives and all four metadata files matched | [Public download verification](../../products/dshanpi-a1/image-releases/2026.12.01-1.public-validation.json) |
 
 ## 未完成项
 
