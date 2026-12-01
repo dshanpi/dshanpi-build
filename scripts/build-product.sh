@@ -13,7 +13,9 @@ packages_only=no
 images_only=no
 [[ "$mode" != --images-only ]] || images_only=yes
 images_only_lib_config=
+cm5_factory_hook=
 cleanup_images_only_config() {
+	[[ -z "$cm5_factory_hook" ]] || rm -f -- "$cm5_factory_hook"
 	[[ -z "$images_only_lib_config" ]] || rm -f -- "$images_only_lib_config"
 }
 trap cleanup_images_only_config EXIT
@@ -79,6 +81,19 @@ if [[ "$images_only" == yes ]]; then
 	# short-lived override is therefore the supported way to prevent the normal
 	# artifact pass from rebuilding a kernel that the signed release meta-package
 	# will install below.  Never replace a caller-owned user override.
+	if [[ "$product" == dshanpi-a1-cm5 ]]; then
+		cm5_hooks="$armbian_dir/userpatches/extensions"
+		mkdir -p "$cm5_hooks"
+		source_hook="$repo_root/products/$product/image-hooks/dshanpi-cm5-factory-identity.sh"
+		target_hook="$cm5_hooks/dshanpi-cm5-factory-identity.sh"
+		if [[ -e "$target_hook" || -L "$target_hook" ]]; then
+			cmp -s -- "$source_hook" "$target_hook" || die "working tree already defines a different CM5 factory hook"
+		else
+			install -m644 "$source_hook" "$target_hook"
+			cm5_factory_hook=$target_hook
+		fi
+		release_extensions+=,dshanpi-cm5-factory-identity
+	fi
 	images_only_config_target="$armbian_dir/userpatches/lib.config"
 	[[ ! -e "$images_only_config_target" ]] ||
 		die "images-only build refuses to replace existing user configuration: $images_only_config_target"
