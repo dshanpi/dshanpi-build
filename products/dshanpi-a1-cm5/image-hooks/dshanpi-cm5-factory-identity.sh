@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run during rootfs assembly, before files are copied into the redistributable image.
-function post_customize_image__cm5_factory_ssh_identity() {
+function post_post_debootstrap_tweaks__990_cm5_factory_ssh_identity() {
     [[ ${BOARD:?} == dshanpi-a1-cm5 ]] || return 0
     local root=${SDCARD:?}
     [[ -f "$root/etc/armbian-release" && -d "$root/etc/ssh" ]] || return 1
